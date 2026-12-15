@@ -478,7 +478,7 @@
     attempts:0, timerSessions:0, pending:0, lastShared:"", earnedStars:0, equipped:{},
     quizByMode:{ math:{label:"さんすう",att:0,ok:0}, kanji:{label:"こくご（漢字）",att:0,ok:0},
                  clock:{label:"とけい",att:0,ok:0}, english:{label:"えいご",att:0,ok:0} },
-    timerBySubject:{}, log:[] };
+    timerBySubject:{}, log:[], doneMap:{}, doneDate:"", alarms:[] };
   try{ var saved=JSON.parse(localStorage.getItem("studyWatchState")||"null"); if(saved){ for(var k in saved){ state[k]=saved[k]; } } }catch(e){}
   function saveState(){ try{ localStorage.setItem("studyWatchState", JSON.stringify(state)); }catch(e){} }
   setInterval(saveState, 2000);
@@ -916,7 +916,9 @@
     "バレエ": [["レオタードとタイツ",""],["バレエシューズ",""],["髪をまとめる",""],["水とうとタオル",""],["ストレッチ",""]]
   };
   var routineName = "あさ";
-  var doneMap = {};
+  var todayKey = new Date().toDateString();
+  if(state.doneDate !== todayKey){ state.doneMap = {}; state.doneDate = todayKey; }
+  var doneMap = state.doneMap;
   Object.keys(routines).forEach(function(name){
     var b = document.createElement("button");
     b.textContent = name; if(name === routineName) b.className = "on";
@@ -964,7 +966,8 @@
   drawTodos();
 
   /* ---------- alarms ---------- */
-  var alarms = [];
+  var alarms = (state.alarms || []).filter(function(al){ return al && al.at > Date.now(); });
+  state.alarms = alarms;
   [["7:00","おきる時間"],["16:30","宿題の時間"],["18:00","バレエの準備"],["20:30","寝る準備"]].forEach(function(p){
     var b = document.createElement("button");
     b.textContent = p[0] + " " + p[1];
@@ -990,6 +993,7 @@
       del.textContent = "けす";
       del.addEventListener("click", function(){
         alarms = alarms.filter(function(x){ return x !== al; });
+        state.alarms = alarms;
         drawAlarms();
       });
       div.appendChild(del);
@@ -1010,6 +1014,7 @@
     var at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(parts[0],10), parseInt(parts[1],10), 0);
     if(at <= now) at.setDate(at.getDate() + 1);
     alarms.push({ at: at.getTime(), label: $("alarmLabel").value.trim() || "アラーム" });
+    state.alarms = alarms;
     drawAlarms();
     beep(659,0,0.12); beep(880,0.12,0.18);
     showOverlay("セットしたよ", at.getHours() + ":" + pad(at.getMinutes()) + " に「" + ($("alarmLabel").value.trim() || "アラーム") + "」をお知らせします。このページは開いたままにしてね。", false);
@@ -1018,6 +1023,7 @@
     var due = alarms.filter(function(al){ return now.getTime() >= al.at; });
     if(!due.length) return;
     alarms = alarms.filter(function(al){ return now.getTime() < al.at; });
+    state.alarms = alarms;
     drawAlarms();
     alarmSound(); buzz([300,150,300,150,600]);
     showOverlay("アラーム！", "「" + due[0].label + "」の時間だよ。", true);
