@@ -1,0 +1,1237 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>勉強スマートウォッチ</title>
+<style>
+  :root{
+    --bg:#fff6ec; --bg-dot:#f3ddc4; --ink:#33302e; --sub:#7a6f66;
+    --panel:#ffffff; --panel-line:#f0e2d2; --accent:#ff6b81; --accent-dark:#e14b63;
+    --mint:#2ec4a6; --sky:#4dabf7; --sun:#ffb020; --grape:#9775fa;
+    --screen:#fffdf8; --screen-ink:#33302e; --chip:#fdf0e3; --chip-line:#f3ddc4;
+    --shadow:0 18px 40px rgba(180,120,60,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1d1a24; --bg-dot:#2c2738; --ink:#f4efe8; --sub:#b3a9bd;
+      --panel:#2a2436; --panel-line:#3d3450;
+      --screen:#241f31; --screen-ink:#f4efe8; --chip:#332b45; --chip-line:#463b5e;
+      --shadow:0 18px 40px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
+    background:var(--bg);
+    background-image:radial-gradient(var(--bg-dot) 2.2px, transparent 2.3px);
+    background-size:26px 26px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font-family:inherit; cursor:pointer; min-height:44px;}
+  button:focus-visible, input:focus-visible{outline:3px solid var(--sky); outline-offset:2px;}
+  .wrap{max-width:1080px; margin:0 auto; padding:28px 18px 48px; display:grid; grid-template-columns:minmax(320px,460px) 1fr; gap:36px; align-items:start;}
+  @media (max-width:860px){ .wrap{grid-template-columns:1fr; gap:8px; padding-top:14px;} }
+
+  /* ---------- watch ---------- */
+  .watch-area{display:flex; flex-direction:column; align-items:center;}
+  .strap{width:148px; height:74px; background:var(--strap,#ff8fa3); position:relative; z-index:0;}
+  .strap.top{border-radius:26px 26px 0 0; margin-bottom:-14px;}
+  .strap.bottom{border-radius:0 0 26px 26px; margin-top:-14px;}
+  .strap::before,.strap::after{content:""; position:absolute; left:50%; transform:translateX(-50%); width:14px; height:14px; border-radius:50%; background:var(--bg); box-shadow:inset 0 2px 3px rgba(0,0,0,.25);}
+  .strap.top::before{top:12px;} .strap.top::after{top:36px;}
+  .strap.bottom::before{bottom:36px;} .strap.bottom::after{bottom:12px;}
+  .strap .stripe{position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 34px, rgba(255,255,255,.28) 34px 40px);}
+  .case{
+    position:relative; z-index:1; width:min(92vw,384px); height:min(128vw,512px);
+    background:#2e2a33; border-radius:64px; padding:13px;
+    box-shadow:var(--shadow), inset 0 0 0 3px #45404e;
+  }
+  .case::after{content:""; position:absolute; right:-7px; top:118px; width:7px; height:56px; border-radius:4px; background:#45404e;}
+  .screen{
+    height:100%; background:var(--screen); color:var(--screen-ink);
+    border-radius:52px; overflow:hidden; display:flex; flex-direction:column; position:relative;
+  }
+  .statusbar{display:flex; justify-content:space-between; align-items:center; padding:12px 22px 4px; font-size:13px; font-weight:800; color:var(--sub);}
+  .statusbar .right{display:flex; align-items:center; gap:6px;}
+  .batt{width:24px; height:12px; border:2px solid var(--sub); border-radius:4px; position:relative;}
+  .batt i{position:absolute; inset:1.5px; right:auto; background:var(--mint); border-radius:2px; width:70%;}
+  .view{flex:1; overflow-y:auto; padding:6px 18px 14px; display:none; scrollbar-width:none;}
+  .view::-webkit-scrollbar{display:none;}
+  .view.active{display:block;}
+  .dock{display:flex; border-top:2px solid var(--chip-line); background:var(--screen); padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));}
+  .dock button{flex:1; background:none; border:none; border-radius:16px; color:var(--sub); font-size:11px; font-weight:800; display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 0 3px; min-height:52px;}
+  .dock button svg{width:24px; height:24px;}
+  .dock button.on{color:var(--accent-dark); background:var(--chip);}
+  @media (prefers-color-scheme: dark){ .dock button.on{color:#ff8fa3;} }
+
+  /* home */
+  .date-line{text-align:center; font-weight:800; color:var(--sub); font-size:14px; margin-top:2px;}
+  .clock-wrap{display:flex; align-items:center; justify-content:center; gap:14px; margin:6px 0 2px;}
+  .analog{width:98px; height:98px; flex:none;}
+  .digital{font-family:inherit; font-size:42px; font-weight:900; line-height:1; letter-spacing:.01em;}
+  .digital small{font-size:20px; color:var(--sub); font-weight:700;}
+  .greeting{text-align:center; font-weight:800; font-size:16px; margin:2px 0 10px;}
+  .mascot-row{display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px;}
+  .mascot-slot{flex:none; line-height:0;}
+  .speech{position:relative; background:var(--chip); border:2px solid var(--chip-line); border-radius:16px; padding:8px 11px; font-size:13.5px; font-weight:800; line-height:1.45; max-width:190px;}
+  .speech::before{content:""; position:absolute; left:-9px; top:50%; margin-top:-6px; border:6px solid transparent; border-right-color:var(--chip-line); border-left:none;}
+  .mascot-mini{display:flex; align-items:center; gap:9px; margin-bottom:8px;}
+  .mascot-mini .speech{max-width:none; flex:1; font-size:13px;}
+  .dressup{margin-top:12px;}
+  .dressup h3{font-size:14.5px; margin:0 0 8px; text-align:center;}
+  .dressup .items{display:flex; flex-wrap:wrap; gap:8px; justify-content:center;}
+  .dressup button{border:2px solid var(--chip-line); background:var(--chip); color:var(--screen-ink); border-radius:999px; padding:7px 13px; font-weight:800; font-size:13.5px; min-height:40px;}
+  .dressup button.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .dressup button:disabled{opacity:.45; cursor:default;}
+  .quick{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .quick button{border:none; border-radius:20px; padding:14px 8px; font-size:16px; font-weight:800; color:#fff; display:flex; flex-direction:column; align-items:center; gap:3px; min-height:64px;}
+  .quick button small{font-size:12px; font-weight:700; opacity:.92;}
+  .quick .q-study{background:var(--accent);}
+  .quick .q-quiz{background:var(--sky);}
+  .home-stats{display:flex; gap:10px; margin-top:10px;}
+  .stat{flex:1; background:var(--chip); border:2px solid var(--chip-line); border-radius:18px; padding:9px 6px; text-align:center;}
+  .stat b{display:block; font-size:21px; line-height:1.15;}
+  .stat span{font-size:11.5px; font-weight:800; color:var(--sub);}
+  .next-alarm{margin-top:10px; text-align:center; font-size:13.5px; font-weight:800; color:var(--sub); min-height:20px;}
+  .steps-btn{width:100%; margin-top:8px; border:2px dashed var(--chip-line); background:none; color:var(--screen-ink); border-radius:18px; font-weight:800; font-size:14.5px; padding:10px;}
+  .steps-btn.on{border-style:solid; border-color:var(--mint); color:var(--mint);}
+
+  /* shared bits */
+  .view h2{font-family:inherit; font-size:21px; margin:2px 0 7px; text-align:center;}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-bottom:10px;}
+  .chips button{border:2px solid var(--chip-line); background:var(--chip); color:var(--screen-ink); border-radius:999px; padding:6px 11px; font-weight:800; font-size:13.5px; min-height:38px; white-space:nowrap;}
+  .chips button.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .big-btn{width:100%; border:none; border-radius:20px; background:var(--accent); color:#fff; font-size:18px; font-weight:800; padding:14px; min-height:56px;}
+  .big-btn:active{transform:scale(.98);}
+  .ghost-btn{width:100%; border:2px solid var(--chip-line); background:none; color:var(--screen-ink); border-radius:20px; font-size:15px; font-weight:800; padding:11px; margin-top:9px;}
+  .note{font-size:12.5px; color:var(--sub); font-weight:700; text-align:center; line-height:1.6; margin-top:10px;}
+
+  /* timer */
+  .ring-wrap{position:relative; width:172px; height:172px; margin:2px auto 8px;}
+  .ring-wrap svg{width:172px; height:172px;}
+  .ring-wrap svg{transform:rotate(-90deg);}
+  .ring-time{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .ring-time b{font-family:inherit; font-size:38px; font-weight:900; line-height:1;}
+  .ring-time span{font-size:13px; font-weight:800; color:var(--sub); margin-top:3px;}
+  .adjust{display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:12px;}
+  .adjust button{width:48px; height:48px; border-radius:50%; border:2px solid var(--chip-line); background:var(--chip); color:var(--screen-ink); font-size:22px; font-weight:900;}
+  .adjust span{font-weight:800; font-size:14px; color:var(--sub); min-width:86px; text-align:center;}
+  .seg{display:flex; background:var(--chip); border:2px solid var(--chip-line); border-radius:999px; padding:4px; margin-bottom:14px;}
+  .seg button{flex:1; border:none; background:none; border-radius:999px; font-weight:800; font-size:13px; white-space:nowrap; color:var(--sub); min-height:40px;}
+  .seg button.on{background:var(--screen); color:var(--screen-ink); box-shadow:0 2px 6px rgba(0,0,0,.12);}
+  .sw-time{text-align:center; font-family:inherit; font-size:52px; font-weight:900; margin:26px 0 22px;}
+  .sw-time small{font-size:26px; color:var(--sub);}
+
+  /* quiz */
+  #quizChips button{padding:6px 9px; font-size:13px;}
+  .quiz-meta{display:flex; justify-content:space-between; font-weight:800; font-size:13.5px; color:var(--sub); margin-bottom:5px;}
+  .quiz-meta b{color:var(--sun); font-size:16px;}
+  .question{background:var(--chip); border:2px solid var(--chip-line); border-radius:24px; padding:12px; text-align:center; margin-bottom:10px; min-height:64px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;}
+  .question .q-main{font-family:inherit; font-size:30px; font-weight:900; line-height:1.2;}
+  .question .q-sub{font-size:13.5px; font-weight:800; color:var(--sub);}
+  .choices{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .choices button{border:2.5px solid var(--chip-line); background:var(--screen); color:var(--screen-ink); border-radius:18px; font-size:18px; font-weight:800; padding:8px 6px; min-height:46px;}
+  .choices button.good{background:var(--mint); border-color:var(--mint); color:#fff;}
+  .choices button.bad{background:#ff8787; border-color:#ff8787; color:#fff;}
+  .choices button:disabled{opacity:.85;}
+  .feedback{text-align:center; font-weight:800; font-size:16px; min-height:26px; margin:12px 0 4px;}
+  .feedback.good{color:var(--mint);} .feedback.bad{color:#fa5252;}
+
+  /* schedule */
+  .progress{height:14px; background:var(--chip); border:2px solid var(--chip-line); border-radius:999px; overflow:hidden; margin-bottom:12px;}
+  .progress i{display:block; height:100%; width:0; background:var(--mint); border-radius:999px; transition:width .35s;}
+  .todo{display:flex; flex-direction:column; gap:9px;}
+  .todo button{display:flex; align-items:center; gap:12px; text-align:left; border:2px solid var(--chip-line); background:var(--screen); color:var(--screen-ink); border-radius:18px; padding:12px 14px; font-size:16px; font-weight:800; min-height:56px;}
+  .todo .box{width:28px; height:28px; flex:none; border-radius:9px; border:2.5px solid var(--chip-line); display:flex; align-items:center; justify-content:center; color:#fff; font-size:17px;}
+  .todo button.done{opacity:.62;}
+  .todo button.done .box{background:var(--mint); border-color:var(--mint);}
+  .todo button.done .label{text-decoration:line-through;}
+  .todo .when{margin-left:auto; font-size:12.5px; color:var(--sub); font-weight:800; flex:none;}
+
+  /* alarm */
+  .alarm-form{background:var(--chip); border:2px solid var(--chip-line); border-radius:24px; padding:16px; margin-bottom:12px;}
+  .alarm-form label{display:block; font-size:13px; font-weight:800; color:var(--sub); margin-bottom:5px;}
+  .alarm-form input{width:100%; font-family:inherit; font-size:19px; font-weight:800; color:var(--screen-ink); background:var(--screen); border:2px solid var(--chip-line); border-radius:14px; padding:10px 12px; margin-bottom:12px; min-height:50px;}
+  .alarm-item{display:flex; align-items:center; gap:10px; border:2px solid var(--chip-line); border-radius:18px; padding:10px 14px; margin-bottom:9px; font-weight:800;}
+  .alarm-item b{font-size:20px;}
+  .alarm-item span{color:var(--sub); font-size:13.5px;}
+  .alarm-item button{margin-left:auto; border:none; background:var(--chip); color:#fa5252; border-radius:12px; font-weight:800; padding:8px 12px; min-height:40px;}
+
+  /* parent dashboard */
+  .dash-grid{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:12px;}
+  .dash-cell{background:var(--chip); border:2px solid var(--chip-line); border-radius:18px; padding:10px 8px; text-align:center;}
+  .dash-cell b{display:block; font-size:23px; line-height:1.2;}
+  .dash-cell span{font-size:11.5px; font-weight:800; color:var(--sub);}
+  .dash-h{font-size:14.5px; font-weight:900; margin:14px 0 8px;}
+  .acc-row{margin-bottom:9px; font-size:13.5px; font-weight:800;}
+  .acc-row .acc-top{display:flex; justify-content:space-between; margin-bottom:3px;}
+  .acc-row .acc-top span{color:var(--sub);}
+  .acc-bar{height:10px; background:var(--chip); border:2px solid var(--chip-line); border-radius:999px; overflow:hidden;}
+  .acc-bar i{display:block; height:100%; background:var(--sky); border-radius:999px;}
+  .log{list-style:none; margin:0; padding:0; font-size:13px; font-weight:700; line-height:1.5;}
+  .log li{display:flex; gap:9px; padding:7px 2px; border-bottom:1.5px dashed var(--chip-line);}
+  .log time{color:var(--sub); font-weight:800; flex:none;}
+  .timer-usage{font-size:13.5px; font-weight:800; line-height:1.9;}
+  .conn-status{text-align:center; font-weight:900; font-size:14px; border-radius:999px; padding:8px 10px; margin-bottom:10px; background:var(--chip); border:2px solid var(--chip-line); color:var(--sub);}
+  .conn-status.online{background:#d3f9d8; border-color:var(--mint); color:#087f5b;}
+  .conn-status.offline{background:#ffe3e3; border-color:#ffa8a8; color:#c92a2a;}
+  @media (prefers-color-scheme: dark){ .conn-status.online{background:#123528; color:#63e6be;} .conn-status.offline{background:#3d1a1a; color:#ffa8a8;} }
+  .share-btn{width:100%; border:none; border-radius:20px; background:var(--chip); color:var(--sub); font-size:17px; font-weight:900; padding:15px; min-height:58px; margin-bottom:10px;}
+  .share-btn.ready{background:var(--mint); color:#fff; box-shadow:0 0 0 4px rgba(46,196,166,.35); animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(46,196,166,.35);}50%{box-shadow:0 0 0 8px rgba(46,196,166,.15);}}
+  @media (prefers-reduced-motion: reduce){ .share-btn.ready{animation:none;} }
+  .summary-box{width:100%; font-family:inherit; font-size:13px; font-weight:700; line-height:1.65; color:var(--screen-ink); background:var(--chip); border:2px solid var(--chip-line); border-radius:16px; padding:11px 12px; resize:vertical;}
+  .dock button{position:relative;}
+  .dock .badge{position:absolute; top:2px; right:calc(50% - 22px); min-width:19px; height:19px; border-radius:999px; background:#fa5252; color:#fff; font-size:11px; font-weight:900; display:none; align-items:center; justify-content:center; padding:0 5px;}
+  .dock .badge.show{display:flex;}
+
+  /* overlay celebration */
+  .overlay{position:fixed; inset:0; background:rgba(40,30,45,.55); display:none; align-items:center; justify-content:center; z-index:50; padding:20px;}
+  .overlay.show{display:flex;}
+  .overlay .card{background:var(--panel); color:var(--ink); border-radius:32px; padding:30px 26px; text-align:center; max-width:340px; width:100%; position:relative; overflow:hidden; box-shadow:var(--shadow);}
+  .overlay h3{font-family:inherit; font-size:27px; margin:8px 0 4px;}
+  .overlay p{font-weight:700; color:var(--sub); margin:0 0 18px; line-height:1.6;}
+  .overlay .stars{font-size:34px; letter-spacing:6px; color:var(--sun);}
+  .confetti{position:absolute; top:-12px; width:9px; height:14px; border-radius:3px; animation:fall 2.2s ease-in forwards;}
+  @keyframes fall{to{transform:translateY(340px) rotate(560deg); opacity:0;}}
+  @media (prefers-reduced-motion: reduce){ .confetti{display:none;} *{transition:none !important;} }
+
+  /* theme dots */
+  .themes{display:flex; gap:12px; justify-content:center; margin-top:16px;}
+  .themes button{width:44px; height:44px; border-radius:50%; border:3px solid var(--panel); box-shadow:0 3px 8px rgba(0,0,0,.18); padding:0;}
+  .themes button.on{outline:3px solid var(--ink); outline-offset:2px;}
+
+  /* side panel */
+  .side h1{font-family:inherit; font-size:34px; margin:6px 0 8px; line-height:1.3;}
+  .side .lead{color:var(--sub); font-weight:700; line-height:1.75; margin:0 0 20px;}
+  .card{background:var(--panel); border:2px solid var(--panel-line); border-radius:26px; padding:20px 22px; margin-bottom:16px;}
+  .card h2{font-size:18px; margin:0 0 12px; font-family:inherit;}
+  .mission{display:flex; gap:12px; text-align:center;}
+  .mission div{flex:1;}
+  .mission b{display:block; font-size:30px; line-height:1.2;}
+  .mission span{font-size:12.5px; font-weight:800; color:var(--sub);}
+  .feat{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:11px; font-weight:700; line-height:1.55;}
+  .feat li{display:flex; gap:11px;}
+  .feat .dot{flex:none; width:26px; height:26px; border-radius:9px; display:flex; align-items:center; justify-content:center; color:#fff; margin-top:1px;}
+  .feat .dot svg{width:16px; height:16px;}
+  .feat small{display:block; color:var(--sub); font-weight:700;}
+  .steps-how{margin:0; padding-left:1.35em; font-weight:700; line-height:1.9;}
+  .sound-row{display:flex; align-items:center; justify-content:space-between; gap:12px; font-weight:800;}
+  .sound-row button{border:2px solid var(--panel-line); background:var(--chip); color:var(--ink); border-radius:999px; padding:8px 18px; font-weight:800; min-height:44px;}
+  @media (max-width:860px){
+    .side h1{font-size:27px; text-align:center;}
+    .side .lead{text-align:center;}
+    .strap{height:52px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ======== WATCH ======== -->
+  <div class="watch-area">
+    <div class="strap top" id="strapTop"><div class="stripe"></div></div>
+    <div class="case">
+      <div class="screen">
+        <div class="statusbar">
+          <span id="statusTime">--:--</span>
+          <span class="right"><span id="battPct"></span><span class="batt" aria-hidden="true"><i id="battFill"></i></span></span>
+        </div>
+
+        <!-- HOME -->
+        <section class="view active" id="view-home">
+          <div class="date-line" id="dateLine"></div>
+          <div class="clock-wrap">
+            <svg class="analog" viewBox="0 0 120 120" role="img" aria-label="アナログ時計">
+              <circle cx="60" cy="60" r="56" fill="var(--chip)" stroke="var(--chip-line)" stroke-width="3"/>
+              <g id="ticks"></g>
+              <line id="hourHand" x1="60" y1="60" x2="60" y2="34" stroke="var(--screen-ink)" stroke-width="6" stroke-linecap="round"/>
+              <line id="minHand" x1="60" y1="60" x2="60" y2="22" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+              <line id="secHand" x1="60" y1="66" x2="60" y2="18" stroke="var(--sun)" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="60" cy="60" r="5" fill="var(--screen-ink)"/>
+            </svg>
+            <div>
+              <div class="digital"><span id="digitalTime">--:--</span><small id="digitalSec"></small></div>
+            </div>
+          </div>
+          <div class="greeting" id="greeting"></div>
+          <div class="mascot-row">
+            <div class="mascot-slot" data-mascot="72" role="img" aria-label="マスコットのらら"></div>
+            <div class="speech mascot-speech">わたしは「らら」！いっしょにがんばろう</div>
+          </div>
+          <div class="quick">
+            <button class="q-study" id="quickStudy">べんきょう<small>15分タイマー</small></button>
+            <button class="q-quiz" id="quickQuiz">クイズ<small>星をあつめよう</small></button>
+          </div>
+          <div class="home-stats">
+            <div class="stat"><b id="statStars">0</b><span>あつめた星</span></div>
+            <div class="stat"><b id="statStudy">0分</b><span>べんきょう</span></div>
+            <div class="stat"><b id="statSteps">0</b><span>歩数</span></div>
+          </div>
+          <button class="steps-btn" id="stepsBtn">歩数カウンターをはじめる</button>
+          <div class="next-alarm" id="nextAlarm"></div>
+          <div class="dressup">
+            <h3>ららの きせかえ（星をあつめると増えるよ）</h3>
+            <div class="items" id="dressupItems"></div>
+          </div>
+        </section>
+
+        <!-- TIMER -->
+        <section class="view" id="view-timer">
+          <h2>タイマー</h2>
+          <div class="seg" role="tablist" aria-label="タイマーの種類">
+            <button id="segTimer" class="on">べんきょうタイマー</button>
+            <button id="segSw">ストップウォッチ</button>
+          </div>
+          <div class="mascot-mini">
+            <div class="mascot-slot" data-mascot="46" aria-hidden="true"></div>
+            <div class="speech mascot-speech">集中できてる？応援してるよ</div>
+          </div>
+          <div id="timerPane">
+            <div class="chips" id="subjectChips"></div>
+            <div class="ring-wrap">
+              <svg width="196" height="196" viewBox="0 0 196 196">
+                <circle cx="98" cy="98" r="86" fill="none" stroke="var(--chip)" stroke-width="15"/>
+                <circle id="ringFg" cx="98" cy="98" r="86" fill="none" stroke="var(--accent)" stroke-width="15" stroke-linecap="round" stroke-dasharray="540.4" stroke-dashoffset="0"/>
+              </svg>
+              <div class="ring-time"><b id="timerText">15:00</b><span id="timerSubject">さんすう</span></div>
+            </div>
+            <div class="chips" id="presetChips"></div>
+            <div class="adjust">
+              <button id="minusMin" aria-label="1分へらす">−</button>
+              <span id="adjustLabel">15分</span>
+              <button id="plusMin" aria-label="1分ふやす">＋</button>
+            </div>
+            <button class="big-btn" id="timerToggle">スタート</button>
+            <button class="ghost-btn" id="timerReset">リセット</button>
+            <p class="note">タイマーの間、画面が消えないようにします（対応しているブラウザのみ）。終わると音とバイブで知らせます。</p>
+          </div>
+          <div id="swPane" hidden>
+            <div class="sw-time"><span id="swText">00:00</span><small id="swCs">.00</small></div>
+            <button class="big-btn" id="swToggle">スタート</button>
+            <button class="ghost-btn" id="swReset">リセット</button>
+          </div>
+        </section>
+
+        <!-- QUIZ -->
+        <section class="view" id="view-quiz">
+          <h2>クイズ</h2>
+          <div class="chips" id="quizChips"></div>
+          <div class="mascot-mini">
+            <div class="mascot-slot" data-mascot="46" aria-hidden="true"></div>
+            <div class="speech mascot-speech">問題にチャレンジしよう！</div>
+          </div>
+          <div class="quiz-meta"><span>れんぞく正解 <b id="streak">0</b></span><span>正解 <b id="correctCount">0</b> 問</span></div>
+          <div class="question" id="questionBox"></div>
+          <div class="choices" id="choices"></div>
+          <div class="feedback" id="feedback" aria-live="polite"></div>
+          <button class="big-btn" id="nextQ" hidden>つぎの問題へ</button>
+        </section>
+
+        <!-- SCHEDULE -->
+        <section class="view" id="view-schedule">
+          <h2>やることリスト</h2>
+          <div class="chips" id="routineChips"></div>
+          <div class="progress"><i id="todoBar"></i></div>
+          <div class="todo" id="todoList"></div>
+          <p class="note" id="todoMsg"></p>
+          <button class="ghost-btn" id="todoReset">チェックを全部はずす</button>
+        </section>
+
+        <!-- ALARM -->
+        <section class="view" id="view-alarm">
+          <h2>アラーム</h2>
+          <div class="chips" id="alarmPresets"></div>
+          <div class="alarm-form">
+            <label for="alarmTime">時間</label>
+            <input type="time" id="alarmTime" value="07:00">
+            <label for="alarmLabel">なまえ</label>
+            <input type="text" id="alarmLabel" value="おきる時間" maxlength="20">
+            <button class="big-btn" id="alarmAdd">アラームをセット</button>
+          </div>
+          <div id="alarmList"></div>
+          <p class="note">アラームは、このページを開いている間だけ鳴ります。ページを閉じると鳴らないので注意してね。</p>
+        </section>
+
+        <!-- PARENT DASHBOARD -->
+        <section class="view" id="view-dashboard">
+          <h2>おうちの人ダッシュボード</h2>
+          <div class="conn-status" id="connStatus">接続を確認しています</div>
+          <button class="share-btn" id="shareBtn">けっかをおくる</button>
+          <textarea class="summary-box" id="summaryBox" rows="7" readonly aria-label="学習記録の要約"></textarea>
+          <p class="note" id="shareNote">自動では送りません。Wi-Fiにつながったときにボタンを押すと、要約を共有・コピーできます。</p>
+          <div class="dash-grid">
+            <div class="dash-cell"><b id="dAccuracy">—</b><span>クイズ正答率</span></div>
+            <div class="dash-cell"><b id="dAttempts">0問</b><span>クイズ回答数</span></div>
+            <div class="dash-cell"><b id="dStudy">0分</b><span>タイマー学習時間</span></div>
+            <div class="dash-cell"><b id="dSessions">0回</b><span>タイマー利用回数</span></div>
+            <div class="dash-cell"><b id="dStars">0</b><span>あつめた星</span></div>
+            <div class="dash-cell"><b id="dSteps">0</b><span>歩数</span></div>
+          </div>
+          <div class="dash-h">教科ごとの正答率（小学3年生）</div>
+          <div id="dSubjects"></div>
+          <div class="dash-h">タイマーの利用（教科別）</div>
+          <div class="timer-usage" id="dTimerUsage">まだ利用がありません</div>
+          <div class="dash-h">最近の記録</div>
+          <ul class="log" id="dLog"><li>まだ記録がありません</li></ul>
+          <p class="note">記録はこのページを開いている間のものです。閉じるとリセットされます。</p>
+          <button class="ghost-btn" id="dReset">記録をリセットする</button>
+        </section>
+
+        <nav class="dock" aria-label="アプリ切り替え">
+          <button data-view="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>とけい</button>
+          <button data-view="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 3h4M12 7v5l3 3"/><circle cx="12" cy="13" r="8"/></svg>タイマー</button>
+          <button data-view="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg>クイズ</button>
+          <button data-view="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l2 2 4-4M4 13l2 2 4-4M13 6h7M13 13h7M13 20h7"/></svg>やること</button>
+          <button data-view="alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 3L4 5M18 3l2 2"/><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/></svg>アラーム</button>
+          <button data-view="dashboard"><span class="badge" id="pendingBadge">0</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>記録</button>
+        </nav>
+      </div>
+    </div>
+    <div class="strap bottom" id="strapBottom"><div class="stripe"></div></div>
+    <div class="themes" role="group" aria-label="ベルトの色">
+      <button data-theme="#ff8fa3" style="background:#ff8fa3" class="on" aria-label="ピンク"></button>
+      <button data-theme="#63d6be" style="background:#63d6be" aria-label="ミント"></button>
+      <button data-theme="#74c0fc" style="background:#74c0fc" aria-label="そらいろ"></button>
+      <button data-theme="#b197fc" style="background:#b197fc" aria-label="むらさき"></button>
+      <button data-theme="#ffd43b" style="background:#ffd43b" aria-label="きいろ"></button>
+    </div>
+  </div>
+
+  <!-- ======== SIDE ======== -->
+  <div class="side">
+    <h1>勉強スマートウォッチ</h1>
+    <p class="lead">腕時計型の勉強道具みたいに使える、ブラウザで開くWebアプリです。学習内容は小学3年生向けで、時計・勉強タイマー・クイズ・やることリスト・アラーム・歩数カウンターと、おうちの人が見られる学習記録ダッシュボード（下の「記録」）が入っています。Androidのホーム画面に追加すれば、アプリのように開けます。</p>
+
+    <div class="card">
+      <h2>きょうの記録</h2>
+      <div class="mission">
+        <div><b id="mStars">0</b><span>あつめた星</span></div>
+        <div><b id="mStudy">0分</b><span>べんきょう時間</span></div>
+        <div><b id="mQuiz">0問</b><span>クイズ正解</span></div>
+        <div><b id="mSteps">0</b><span>歩数</span></div>
+      </div>
+      <p class="note" style="text-align:left">記録はこのページを開いている間だけ残ります。閉じるとリセットされます。</p>
+    </div>
+
+    <div class="card">
+      <h2>できること</h2>
+      <ul class="feat">
+        <li><span class="dot" style="background:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span>アナログ＋デジタル時計<small>針の読み方も自然に身につきます</small></span></li>
+        <li><span class="dot" style="background:var(--sun)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 3h4M12 7v5l3 3"/><circle cx="12" cy="13" r="8"/></svg></span><span>勉強タイマー<small>教科を選んで5〜25分。終わると音とバイブでお知らせ</small></span></li>
+        <li><span class="dot" style="background:var(--sky)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg></span><span>学習クイズ（小学3年生）<small>さんすう・漢字の読み・時計の読み方・英語。正解で星がもらえます</small></span></li>
+        <li><span class="dot" style="background:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l2 2 4-4M4 13l2 2 4-4M13 6h7M13 13h7"/></svg></span><span>やることリスト<small>あさ・ほうかご・バレエの準備をチェック</small></span></li>
+        <li><span class="dot" style="background:var(--grape)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 3L4 5M18 3l2 2"/><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/></svg></span><span>マスコット「らら」と着せ替え<small>星を集めるとリボンやぼうしが増えます。正答率などは「記録」で確認できます</small></span></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Androidのホーム画面に追加する</h2>
+      <ol class="steps-how">
+        <li>AndroidのChromeでこのページを開く</li>
+        <li>右上の「︙」メニューをタップ</li>
+        <li>「ホーム画面に追加」を選ぶ</li>
+        <li>名前を決めて「追加」</li>
+      </ol>
+      <p class="note" style="text-align:left">ホーム画面のアイコンから、アプリのように開けるようになります。</p>
+    </div>
+
+    <div class="card">
+      <h2>通信量について</h2>
+      <ul class="feat">
+        <li><span class="dot" style="background:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span><span>1ファイルで完結<small>外部フォント・CDN・画像の読み込みはありません</small></span></li>
+        <li><span class="dot" style="background:var(--sky)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span><span>読み込み後の通信なし<small>定期的な通信やポーリングはしません。学習結果も自動送信せず、「記録」の「けっかをおくる」ボタンを押したときだけ共有・コピーできます</small></span></li>
+      </ul>
+      <p class="note" style="text-align:left">ページ自体を開き直すときだけ通信が発生します。ブラウザのキャッシュが効けば再読み込みも軽くなりますが、完全なオフライン起動はこの形式では保証できません。学習記録も、ページを閉じるとリセットされます。</p>
+    </div>
+
+    <div class="card">
+      <div class="sound-row">
+        <span>お知らせの音</span>
+        <button id="soundToggle" aria-pressed="true">音：オン</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- celebration / alarm overlay -->
+<div class="overlay" id="overlay" role="alertdialog" aria-labelledby="ovTitle">
+  <div class="card" id="ovCard">
+    <div class="stars" aria-hidden="true">★★★</div>
+    <h3 id="ovTitle"></h3>
+    <p id="ovText"></p>
+    <button class="big-btn" id="ovClose">OK</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var state = { stars:0, studyMin:0, correct:0, streak:0, steps:0, sound:true,
+    attempts:0, timerSessions:0, pending:0, lastShared:"", earnedStars:0, equipped:{},
+    quizByMode:{ math:{label:"さんすう",att:0,ok:0}, kanji:{label:"こくご（漢字）",att:0,ok:0},
+                 clock:{label:"とけい",att:0,ok:0}, english:{label:"えいご",att:0,ok:0} },
+    timerBySubject:{}, log:[] };
+  function addLog(text){
+    var now = new Date();
+    state.log.unshift({ time: now.getHours() + ":" + pad(now.getMinutes()), text: text });
+    if(state.log.length > 20) state.log.pop();
+    renderDashboard();
+  }
+
+  /* ---------- sound & vibration ---------- */
+  var audioCtx = null;
+  function beep(freq, start, dur){
+    if(!state.sound) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime + start);
+      g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + start + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime + start); o.stop(audioCtx.currentTime + start + dur + 0.05);
+    }catch(e){}
+  }
+  function melody(){ [523,659,784,1047].forEach(function(f,i){ beep(f, i*0.16, 0.32); }); }
+  function alarmSound(){ for(var i=0;i<3;i++){ beep(880, i*0.45, 0.3); beep(880, i*0.45+0.18, 0.12);} }
+  function buzz(pattern){ if(navigator.vibrate) navigator.vibrate(pattern); }
+
+  /* ---------- overlay ---------- */
+  function showOverlay(title, text, confetti){
+    $("ovTitle").textContent = title;
+    $("ovText").textContent = text;
+    var card = $("ovCard");
+    card.querySelectorAll(".confetti").forEach(function(n){ n.remove(); });
+    if(confetti && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      var colors = ["#ff6b81","#ffb020","#2ec4a6","#4dabf7","#9775fa"];
+      for(var i=0;i<36;i++){
+        var c = document.createElement("span");
+        c.className = "confetti";
+        c.style.left = Math.random()*100 + "%";
+        c.style.background = colors[i % colors.length];
+        c.style.animationDelay = (Math.random()*0.7) + "s";
+        card.appendChild(c);
+      }
+    }
+    $("overlay").classList.add("show");
+    $("ovClose").focus();
+  }
+  $("ovClose").addEventListener("click", function(){
+    $("overlay").classList.remove("show");
+    buzz(0);
+  });
+
+  /* ---------- stats sync ---------- */
+  function syncStats(){
+    $("statStars").textContent = state.stars;
+    $("statStudy").textContent = state.studyMin + "分";
+    $("statSteps").textContent = state.steps;
+    $("mStars").textContent = state.stars;
+    $("mStudy").textContent = state.studyMin + "分";
+    $("mQuiz").textContent = state.correct + "問";
+    $("mSteps").textContent = state.steps;
+    $("streak").textContent = state.streak;
+    $("correctCount").textContent = state.correct;
+    renderDashboard();
+  }
+  function renderDashboard(){
+    if(!$("dAccuracy")) return;
+    $("dAccuracy").textContent = state.attempts ? Math.round(state.correct/state.attempts*100) + "%" : "—";
+    $("dAttempts").textContent = state.attempts + "問";
+    $("dStudy").textContent = state.studyMin + "分";
+    $("dSessions").textContent = state.timerSessions + "回";
+    $("dStars").textContent = state.stars;
+    $("dSteps").textContent = state.steps;
+    var html = "";
+    Object.keys(state.quizByMode).forEach(function(k){
+      var q = state.quizByMode[k];
+      var pct = q.att ? Math.round(q.ok/q.att*100) : 0;
+      html += '<div class="acc-row"><div class="acc-top"><b>' + q.label + '</b><span>' +
+        (q.att ? q.ok + " / " + q.att + "問（" + pct + "%）" : "まだ回答なし") +
+        '</span></div><div class="acc-bar"><i style="width:' + pct + '%"></i></div></div>';
+    });
+    $("dSubjects").innerHTML = html;
+    var subjects = Object.keys(state.timerBySubject);
+    $("dTimerUsage").innerHTML = subjects.length ? subjects.map(function(s){
+      var u = state.timerBySubject[s];
+      return s + "：" + u.min + "分（" + u.count + "回）";
+    }).join("<br>") : "まだ利用がありません";
+    $("dLog").innerHTML = state.log.length ? state.log.map(function(l){
+      return "<li><time>" + l.time + "</time><span></span></li>";
+    }).join("") : "<li>まだ記録がありません</li>";
+    if(state.log.length){
+      var spans = $("dLog").querySelectorAll("span");
+      state.log.forEach(function(l,i){ spans[i].textContent = l.text; });
+    }
+    if(typeof updateShareUI === "function") updateShareUI();
+  }
+  $("dReset").addEventListener("click", function(){
+    state.stars = 0; state.studyMin = 0; state.correct = 0; state.streak = 0;
+    state.steps = 0; state.attempts = 0; state.timerSessions = 0; state.pending = 0; state.lastShared = ""; state.earnedStars = 0; state.equipped = {}; drawMascots(); drawDressup();
+    Object.keys(state.quizByMode).forEach(function(k){ state.quizByMode[k].att = 0; state.quizByMode[k].ok = 0; });
+    state.timerBySubject = {}; state.log = [];
+    syncStats();
+  });
+  function addStars(n){
+    var before = state.earnedStars;
+    state.stars += n; state.earnedStars += n;
+    checkUnlocks(before);
+    syncStats();
+  }
+
+  /* ---------- view switching ---------- */
+  var dockBtns = document.querySelectorAll(".dock button");
+  function showView(name){
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.toggle("active", v.id === "view-" + name); });
+    dockBtns.forEach(function(b){ b.classList.toggle("on", b.dataset.view === name); });
+  }
+  dockBtns.forEach(function(b){ b.addEventListener("click", function(){ showView(b.dataset.view); }); });
+  $("quickStudy").addEventListener("click", function(){ setTimerMinutes(15); showView("timer"); });
+  $("quickQuiz").addEventListener("click", function(){ showView("quiz"); });
+
+  /* ---------- clock ---------- */
+  var ticks = $("ticks"), tickHtml = "";
+  for(var i=0;i<12;i++){
+    var a = i * Math.PI / 6, big = i % 3 === 0;
+    var r1 = big ? 44 : 48, r2 = 52;
+    tickHtml += '<line x1="' + (60 + r1*Math.sin(a)) + '" y1="' + (60 - r1*Math.cos(a)) +
+      '" x2="' + (60 + r2*Math.sin(a)) + '" y2="' + (60 - r2*Math.cos(a)) +
+      '" stroke="var(--sub)" stroke-width="' + (big?3.5:2) + '" stroke-linecap="round"/>';
+  }
+  ticks.innerHTML = tickHtml;
+  var WEEK = ["日","月","火","水","木","金","土"];
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function tickClock(){
+    var now = new Date();
+    var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+    $("hourHand").setAttribute("transform", "rotate(" + ((h%12)*30 + m*0.5) + " 60 60)");
+    $("minHand").setAttribute("transform", "rotate(" + (m*6 + s*0.1) + " 60 60)");
+    $("secHand").setAttribute("transform", "rotate(" + (s*6) + " 60 60)");
+    $("digitalTime").textContent = h + ":" + pad(m);
+    $("digitalSec").textContent = ":" + pad(s);
+    $("statusTime").textContent = h + ":" + pad(m);
+    $("dateLine").textContent = (now.getMonth()+1) + "月" + now.getDate() + "日（" + WEEK[now.getDay()] + "）";
+    var g = h < 5 ? "おやすみの時間だよ" : h < 11 ? "おはよう！きょうもがんばろう" :
+            h < 17 ? "こんにちは！調子はどう？" : h < 21 ? "こんばんは！宿題は終わった？" : "そろそろ寝る準備をしよう";
+    $("greeting").textContent = g;
+    checkAlarms(now);
+  }
+  setInterval(tickClock, 500);
+
+  /* battery (Android Chrome) */
+  if(navigator.getBattery){
+    navigator.getBattery().then(function(b){
+      function upd(){
+        var pct = Math.round(b.level * 100);
+        $("battPct").textContent = pct + "%";
+        $("battFill").style.width = pct + "%";
+        $("battFill").style.background = pct <= 20 ? "#fa5252" : "var(--mint)";
+      }
+      upd(); b.addEventListener("levelchange", upd);
+    }).catch(function(){});
+  }
+
+  /* ---------- theme ---------- */
+  document.querySelectorAll(".themes button").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll(".themes button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      $("strapTop").style.background = b.dataset.theme;
+      $("strapBottom").style.background = b.dataset.theme;
+    });
+  });
+
+  /* ---------- sound toggle ---------- */
+  $("soundToggle").addEventListener("click", function(){
+    state.sound = !state.sound;
+    this.textContent = state.sound ? "音：オン" : "音：オフ";
+    this.setAttribute("aria-pressed", state.sound);
+    if(state.sound) beep(784, 0, 0.2);
+  });
+
+  /* ---------- study timer ---------- */
+  var subjects = ["さんすう","こくご","えいご","ピアノ","バレエのストレッチ","どくしょ"];
+  var subject = subjects[0];
+  subjects.forEach(function(s){
+    var b = document.createElement("button");
+    b.textContent = s; if(s === subject) b.className = "on";
+    b.addEventListener("click", function(){
+      subject = s;
+      $("subjectChips").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.textContent === s); });
+      $("timerSubject").textContent = s;
+    });
+    $("subjectChips").appendChild(b);
+  });
+  [5,10,15,25].forEach(function(min){
+    var b = document.createElement("button");
+    b.textContent = min + "分";
+    b.addEventListener("click", function(){ setTimerMinutes(min); });
+    $("presetChips").appendChild(b);
+  });
+
+  var timer = { total: 15*60, remain: 15*60, running:false, endAt:0, iv:null, wakeLock:null };
+  var CIRC = 540.4;
+  function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ":" + pad(sec%60); }
+  function drawTimer(){
+    $("timerText").textContent = fmt(timer.remain);
+    $("adjustLabel").textContent = Math.round(timer.total/60) + "分";
+    var frac = timer.total > 0 ? timer.remain / timer.total : 0;
+    $("ringFg").style.strokeDashoffset = CIRC * (1 - frac);
+    $("presetChips").querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("on", parseInt(b.textContent,10) * 60 === timer.total && !timer.running);
+    });
+  }
+  function setTimerMinutes(min){
+    stopTimer();
+    timer.total = timer.remain = Math.max(60, min*60);
+    $("timerToggle").textContent = "スタート";
+    drawTimer();
+  }
+  function requestWake(){
+    if(navigator.wakeLock){
+      navigator.wakeLock.request("screen").then(function(w){ timer.wakeLock = w; }).catch(function(){});
+    }
+  }
+  function releaseWake(){ if(timer.wakeLock){ timer.wakeLock.release().catch(function(){}); timer.wakeLock = null; } }
+  function stopTimer(){
+    timer.running = false;
+    if(timer.iv) clearInterval(timer.iv);
+    timer.iv = null; releaseWake();
+  }
+  function finishTimer(){
+    stopTimer();
+    timer.remain = 0; drawTimer();
+    $("timerToggle").textContent = "スタート";
+    var mins = Math.round(timer.total/60);
+    state.studyMin += mins; state.timerSessions++;
+    if(!state.timerBySubject[subject]) state.timerBySubject[subject] = {min:0, count:0};
+    state.timerBySubject[subject].min += mins;
+    state.timerBySubject[subject].count++;
+    addStars(3);
+    state.pending++; addLog("タイマー：" + subject + "を" + mins + "分がんばった");
+    melody(); buzz([200,100,200,100,400]);
+    say("おつかれさま！" + mins + "分も集中できたね");
+    showOverlay("よくがんばったね！", subject + "を" + mins + "分がんばりました。星を3つゲット！", true);
+    timer.remain = timer.total; drawTimer();
+  }
+  $("timerToggle").addEventListener("click", function(){
+    if(timer.running){
+      timer.remain = Math.max(0, (timer.endAt - Date.now())/1000);
+      stopTimer(); this.textContent = "つづける"; drawTimer();
+    }else{
+      if(timer.remain <= 0) timer.remain = timer.total;
+      timer.running = true;
+      timer.endAt = Date.now() + timer.remain*1000;
+      this.textContent = "一時停止";
+      requestWake(); beep(659, 0, 0.15); say(subject + "スタート！終わるまで応援してるね");
+      timer.iv = setInterval(function(){
+        timer.remain = (timer.endAt - Date.now())/1000;
+        if(timer.remain <= 0){ finishTimer(); } else { drawTimer(); }
+      }, 200);
+    }
+  });
+  $("timerReset").addEventListener("click", function(){ setTimerMinutes(Math.round(timer.total/60)); });
+  $("plusMin").addEventListener("click", function(){ if(!timer.running) setTimerMinutes(Math.round(timer.total/60)+1); });
+  $("minusMin").addEventListener("click", function(){ if(!timer.running) setTimerMinutes(Math.round(timer.total/60)-1); });
+  drawTimer();
+
+  /* stopwatch */
+  var sw = { running:false, startAt:0, elapsed:0, iv:null };
+  function drawSw(){
+    var t = sw.elapsed;
+    $("swText").textContent = pad(Math.floor(t/60000)) + ":" + pad(Math.floor(t/1000)%60);
+    $("swCs").textContent = "." + pad(Math.floor(t/10)%100);
+  }
+  $("swToggle").addEventListener("click", function(){
+    if(sw.running){
+      sw.elapsed = Date.now() - sw.startAt; sw.running = false;
+      clearInterval(sw.iv); this.textContent = "つづける";
+    }else{
+      sw.running = true; sw.startAt = Date.now() - sw.elapsed;
+      this.textContent = "ストップ";
+      sw.iv = setInterval(function(){ sw.elapsed = Date.now() - sw.startAt; drawSw(); }, 50);
+    }
+  });
+  $("swReset").addEventListener("click", function(){
+    sw.running = false; sw.elapsed = 0; clearInterval(sw.iv);
+    $("swToggle").textContent = "スタート"; drawSw();
+  });
+  $("segTimer").addEventListener("click", function(){
+    this.classList.add("on"); $("segSw").classList.remove("on");
+    $("timerPane").hidden = false; $("swPane").hidden = true;
+  });
+  $("segSw").addEventListener("click", function(){
+    this.classList.add("on"); $("segTimer").classList.remove("on");
+    $("timerPane").hidden = true; $("swPane").hidden = false;
+  });
+
+  /* ---------- quiz ---------- */
+  var quizModes = [ {id:"math",label:"さんすう"}, {id:"kanji",label:"こくご"}, {id:"clock",label:"とけい"}, {id:"english",label:"えいご"} ];
+  var quizMode = "math", currentAnswer = null, answered = false;
+  quizModes.forEach(function(m){
+    var b = document.createElement("button");
+    b.textContent = m.label; if(m.id === quizMode) b.className = "on";
+    b.addEventListener("click", function(){
+      quizMode = m.id;
+      $("quizChips").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.textContent === m.label); });
+      newQuestion();
+    });
+    $("quizChips").appendChild(b);
+  });
+  function rand(n){ return Math.floor(Math.random()*n); }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=rand(i+1), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function makeChoices(answer, gen){
+    var set = [answer], guard = 0;
+    while(set.length < 4 && guard++ < 60){
+      var v = gen();
+      if(set.indexOf(v) === -1) set.push(v);
+    }
+    return shuffle(set);
+  }
+  /* 小学3年生向け：英語は色・数・動物・あいさつ中心 */
+  var WORDS = [
+    ["red","あか"],["blue","あお"],["yellow","きいろ"],["green","みどり"],["black","くろ"],["white","しろ"],
+    ["one","1"],["two","2"],["three","3"],["five","5"],["ten","10"],
+    ["dog","いぬ"],["cat","ねこ"],["bird","とり"],["fish","さかな"],["rabbit","うさぎ"],
+    ["apple","りんご"],["banana","バナナ"],["hello","こんにちは"],["thank you","ありがとう"]
+  ];
+  /* 小学3年生で習う漢字の読み */
+  var KANJI = [
+    ["駅","えき"],["橋","はし"],["島","しま"],["庭","にわ"],["薬","くすり"],["鼻","はな"],
+    ["箱","はこ"],["畑","はたけ"],["湯","ゆ"],["豆","まめ"],["羊","ひつじ"],["葉","は"],
+    ["皮","かわ"],["坂","さか"],["岸","きし"],["湖","みずうみ"],["港","みなと"],["根","ね"],
+    ["皿","さら"],["歯","は"],["酒","さけ"],["暑い","あつい"],["寒い","さむい"],["軽い","かるい"],
+    ["重い","おもい"],["短い","みじかい"],["暗い","くらい"],["拾う","ひろう"],["泳ぐ","およぐ"],["起きる","おきる"]
+  ];
+  function clockSvg(h, m){
+    var ha = (h%12)*30 + m*0.5, ma = m*6, ticksHtml = "";
+    for(var i=0;i<12;i++){
+      var a = i*Math.PI/6;
+      ticksHtml += '<line x1="' + (60+46*Math.sin(a)) + '" y1="' + (60-46*Math.cos(a)) +
+        '" x2="' + (60+52*Math.sin(a)) + '" y2="' + (60-52*Math.cos(a)) +
+        '" stroke="var(--sub)" stroke-width="2.5" stroke-linecap="round"/>';
+    }
+    return '<svg width="132" height="132" viewBox="0 0 120 120" role="img" aria-label="時計の問題">' +
+      '<circle cx="60" cy="60" r="56" fill="var(--screen)" stroke="var(--chip-line)" stroke-width="3"/>' + ticksHtml +
+      '<line x1="60" y1="60" x2="60" y2="36" stroke="var(--screen-ink)" stroke-width="6" stroke-linecap="round" transform="rotate(' + ha + ' 60 60)"/>' +
+      '<line x1="60" y1="60" x2="60" y2="24" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" transform="rotate(' + ma + ' 60 60)"/>' +
+      '<circle cx="60" cy="60" r="5" fill="var(--screen-ink)"/></svg>';
+  }
+  function newQuestion(){
+    answered = false;
+    $("feedback").textContent = ""; $("feedback").className = "feedback";
+    $("nextQ").hidden = true;
+    var box = $("questionBox"), choices;
+    if(quizMode === "math"){
+      /* 小学3年生：2けた×1けた、わり算、3けたのたし算・ひき算、単位 */
+      var kind = rand(6), a, b, ans, text, unit = "";
+      if(kind === 0){ a = 12+rand(78); b = 3+rand(7); ans = a*b; text = a + " × " + b; }
+      else if(kind === 1){ b = 3+rand(7); ans = 4+rand(16); a = b*ans; text = a + " ÷ " + b; }
+      else if(kind === 2){ a = 128+rand(700); b = 115+rand(600); ans = a+b; text = a + " + " + b; }
+      else if(kind === 3){ a = 350+rand(600); b = 120+rand(a-180); ans = a-b; text = a + " − " + b; }
+      else if(kind === 4){ a = 2+rand(8); ans = a*10; text = a + "cm = ? mm"; unit = "mm"; }
+      else { a = 1+rand(5); ans = a*1000; text = a + "kg = ? g"; unit = "g"; }
+      box.innerHTML = '<div class="q-sub">小学3年生のさんすう</div><div class="q-main">' + text + (unit ? '' : ' = ?') + '</div>';
+      currentAnswer = String(ans) + unit;
+      choices = makeChoices(currentAnswer, function(){
+        var v = ans + (rand(21)-10) * (ans >= 1000 ? 100 : 1);
+        return String(v > 0 && v !== ans ? v : ans + 7) + unit;
+      });
+    }else if(quizMode === "kanji"){
+      var kw = KANJI[rand(KANJI.length)];
+      box.innerHTML = '<div class="q-sub">小学3年生の漢字・読み方は？</div><div class="q-main">「' + kw[0] + '」</div>';
+      currentAnswer = kw[1];
+      choices = makeChoices(currentAnswer, function(){ return KANJI[rand(KANJI.length)][1]; });
+    }else if(quizMode === "clock"){
+      var h = 1+rand(12), m = rand(12)*5;
+      box.innerHTML = clockSvg(h,m) + '<div class="q-sub">なんじ なんぷん？</div>';
+      currentAnswer = h + ":" + pad(m);
+      choices = makeChoices(currentAnswer, function(){
+        return (1+rand(12)) + ":" + pad(rand(12)*5);
+      });
+    }else{
+      var idx = rand(WORDS.length), w = WORDS[idx];
+      box.innerHTML = '<div class="q-sub">いみはどれ？</div><div class="q-main">' + w[0] + '</div>';
+      currentAnswer = w[1];
+      choices = makeChoices(currentAnswer, function(){ return WORDS[rand(WORDS.length)][1]; });
+    }
+    var wrap = $("choices"); wrap.innerHTML = "";
+    choices.forEach(function(c){
+      var btn = document.createElement("button");
+      btn.textContent = c;
+      btn.addEventListener("click", function(){ answer(btn, c); });
+      wrap.appendChild(btn);
+    });
+  }
+  function answer(btn, value){
+    if(answered) return;
+    answered = true;
+    var fb = $("feedback");
+    $("choices").querySelectorAll("button").forEach(function(b){
+      b.disabled = true;
+      if(b.textContent === currentAnswer) b.classList.add("good");
+    });
+    state.attempts++; state.pending++;
+    state.quizByMode[quizMode].att++;
+    if(value === currentAnswer){
+      state.correct++; state.streak++; state.quizByMode[quizMode].ok++; addStars(1);
+      fb.textContent = state.streak >= 3 ? "すごい！" + state.streak + "問れんぞく正解！" : "せいかい！星を1つゲット";
+      if(!ITEMS.some(function(it){ return state.earnedStars === it.need; }))
+        say(PRAISE[rand(PRAISE.length)]);
+      fb.classList.add("good");
+      beep(784,0,0.15); beep(1047,0.13,0.25); buzz(60);
+    }else{
+      state.streak = 0; syncStats();
+      btn.classList.add("bad");
+      fb.textContent = "おしい！正解は「" + currentAnswer + "」だよ";
+      say(CHEER[rand(CHEER.length)]);
+      fb.classList.add("bad");
+      beep(330,0,0.25); buzz([80,60,80]);
+      addLog("クイズ（" + state.quizByMode[quizMode].label + "）でまちがえた：正解は「" + currentAnswer + "」");
+    }
+    $("nextQ").hidden = false;
+  }
+  $("nextQ").addEventListener("click", newQuestion);
+  newQuestion();
+
+  /* ---------- schedule ---------- */
+  var routines = {
+    "あさ": [["おきて顔をあらう","7:00"],["朝ごはんを食べる",""],["ランドセルの中身チェック",""],["水とうを用意する",""],["くつをはいて出発",""]],
+    "ほうかご": [["手をあらう",""],["宿題をする",""],["明日の時間わりをそろえる",""],["おふろに入る",""],["歯をみがく",""],["本を読んで寝る","21:00"]],
+    "バレエ": [["レオタードとタイツ",""],["バレエシューズ",""],["髪をまとめる",""],["水とうとタオル",""],["ストレッチ",""]]
+  };
+  var routineName = "あさ";
+  var doneMap = {};
+  Object.keys(routines).forEach(function(name){
+    var b = document.createElement("button");
+    b.textContent = name; if(name === routineName) b.className = "on";
+    b.addEventListener("click", function(){
+      routineName = name;
+      $("routineChips").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.textContent === name); });
+      drawTodos();
+    });
+    $("routineChips").appendChild(b);
+  });
+  function drawTodos(){
+    var list = $("todoList"); list.innerHTML = "";
+    var items = routines[routineName], doneCount = 0;
+    items.forEach(function(item, i){
+      var key = routineName + ":" + i;
+      var done = !!doneMap[key];
+      if(done) doneCount++;
+      var b = document.createElement("button");
+      if(done) b.className = "done";
+      b.setAttribute("aria-pressed", done);
+      b.innerHTML = '<span class="box">' + (done ? "✓" : "") + '</span><span class="label"></span>' +
+        (item[1] ? '<span class="when">' + item[1] + '</span>' : "");
+      b.querySelector(".label").textContent = item[0];
+      b.addEventListener("click", function(){
+        doneMap[key] = !doneMap[key];
+        if(doneMap[key]){ beep(880,0,0.12); buzz(40); say("「" + item[0] + "」できたね！えらい！"); }
+        drawTodos();
+        var total = routines[routineName].length;
+        var nowDone = routines[routineName].filter(function(_,j){ return doneMap[routineName+":"+j]; }).length;
+        if(nowDone === total){
+          addStars(2); melody(); buzz([150,80,150]);
+          state.pending++; addLog("やること「" + routineName + "」を全部できた");
+          showOverlay("ぜんぶできたね！", "「" + routineName + "」のやることを全部終わらせました。星を2つゲット！", true);
+        }
+      });
+      list.appendChild(b);
+    });
+    $("todoBar").style.width = (items.length ? doneCount/items.length*100 : 0) + "%";
+    $("todoMsg").textContent = doneCount + " / " + items.length + " できたよ";
+  }
+  $("todoReset").addEventListener("click", function(){
+    Object.keys(doneMap).forEach(function(k){ if(k.indexOf(routineName+":") === 0) delete doneMap[k]; });
+    drawTodos();
+  });
+  drawTodos();
+
+  /* ---------- alarms ---------- */
+  var alarms = [];
+  [["7:00","おきる時間"],["16:30","宿題の時間"],["18:00","バレエの準備"],["20:30","寝る準備"]].forEach(function(p){
+    var b = document.createElement("button");
+    b.textContent = p[0] + " " + p[1];
+    b.addEventListener("click", function(){
+      $("alarmTime").value = pad(parseInt(p[0],10)) + ":" + p[0].split(":")[1];
+      $("alarmLabel").value = p[1];
+    });
+    $("alarmPresets").appendChild(b);
+  });
+  function drawAlarms(){
+    var list = $("alarmList"); list.innerHTML = "";
+    if(!alarms.length){
+      list.innerHTML = '<p class="note">セットされたアラームはありません</p>';
+    }
+    alarms.slice().sort(function(x,y){ return x.at - y.at; }).forEach(function(al){
+      var d = new Date(al.at);
+      var div = document.createElement("div");
+      div.className = "alarm-item";
+      var tomorrow = d.getDate() !== new Date().getDate();
+      div.innerHTML = "<b>" + d.getHours() + ":" + pad(d.getMinutes()) + "</b><span></span>";
+      div.querySelector("span").textContent = al.label + (tomorrow ? "（あした）" : "");
+      var del = document.createElement("button");
+      del.textContent = "けす";
+      del.addEventListener("click", function(){
+        alarms = alarms.filter(function(x){ return x !== al; });
+        drawAlarms();
+      });
+      div.appendChild(del);
+      list.appendChild(div);
+    });
+    if(alarms.length){
+      var next = alarms.slice().sort(function(x,y){ return x.at - y.at; })[0];
+      var nd = new Date(next.at);
+      $("nextAlarm").textContent = "つぎのアラーム：" + nd.getHours() + ":" + pad(nd.getMinutes()) + " " + next.label;
+    }else{
+      $("nextAlarm").textContent = "";
+    }
+  }
+  $("alarmAdd").addEventListener("click", function(){
+    var t = $("alarmTime").value;
+    if(!t) return;
+    var parts = t.split(":"), now = new Date();
+    var at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(parts[0],10), parseInt(parts[1],10), 0);
+    if(at <= now) at.setDate(at.getDate() + 1);
+    alarms.push({ at: at.getTime(), label: $("alarmLabel").value.trim() || "アラーム" });
+    drawAlarms();
+    beep(659,0,0.12); beep(880,0.12,0.18);
+    showOverlay("セットしたよ", at.getHours() + ":" + pad(at.getMinutes()) + " に「" + ($("alarmLabel").value.trim() || "アラーム") + "」をお知らせします。このページは開いたままにしてね。", false);
+  });
+  function checkAlarms(now){
+    var due = alarms.filter(function(al){ return now.getTime() >= al.at; });
+    if(!due.length) return;
+    alarms = alarms.filter(function(al){ return now.getTime() < al.at; });
+    drawAlarms();
+    alarmSound(); buzz([300,150,300,150,600]);
+    showOverlay("アラーム！", "「" + due[0].label + "」の時間だよ。", true);
+  }
+  drawAlarms();
+
+  /* ---------- step counter ---------- */
+  var stepsOn = false, lastStepAt = 0, wasHigh = false;
+  function onMotion(e){
+    var a = e.accelerationIncludingGravity;
+    if(!a || a.x === null) return;
+    var mag = Math.sqrt(a.x*a.x + a.y*a.y + a.z*a.z);
+    var now = Date.now();
+    if(mag > 13.5 && !wasHigh && now - lastStepAt > 320){
+      wasHigh = true; lastStepAt = now;
+      state.steps++; syncStats();
+      if(state.steps > 0 && state.steps % 500 === 0){
+        addStars(1); melody();
+        showOverlay(state.steps + "歩たっせい！", "よく歩いたね。星を1つゲット！", true);
+      }
+    }else if(mag < 11){
+      wasHigh = false;
+    }
+  }
+  $("stepsBtn").addEventListener("click", function(){
+    var btn = this;
+    if(stepsOn){
+      window.removeEventListener("devicemotion", onMotion);
+      stepsOn = false;
+      btn.classList.remove("on");
+      btn.textContent = "歩数カウンターをはじめる";
+      return;
+    }
+    function start(){
+      window.addEventListener("devicemotion", onMotion);
+      stepsOn = true;
+      btn.classList.add("on");
+      btn.textContent = "歩数を数えています（タップで停止）";
+    }
+    if(typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"){
+      DeviceMotionEvent.requestPermission().then(function(r){
+        if(r === "granted") start();
+        else btn.textContent = "センサーの許可が必要です";
+      }).catch(function(){ btn.textContent = "この端末では使えませんでした"; });
+    }else if(typeof DeviceMotionEvent !== "undefined"){
+      start();
+    }else{
+      btn.textContent = "この端末では歩数を数えられません";
+    }
+  });
+
+
+  /* ---------- mascot "Rara" (original, inline SVG, no external images) ---------- */
+  var ITEMS = [
+    { id:"ribbon", label:"リボン", need:3 },
+    { id:"hat", label:"ぼうし", need:6 },
+    { id:"glasses", label:"めがね", need:10 },
+    { id:"scarf", label:"マフラー", need:15 },
+    { id:"crown", label:"おうかん", need:20 }
+  ];
+  function mascotSvg(size){
+    var eq = state.equipped;
+    var acc = "";
+    if(eq.scarf) acc += '<path d="M28 78 Q50 88 72 78 L72 90 Q50 99 28 90 Z" fill="#4dabf7"/><rect x="60" y="86" width="11" height="16" rx="4" fill="#74c0fc"/>';
+    if(eq.ribbon) acc += '<g transform="translate(76 20)"><path d="M0 0 L-15 -9 L-15 9 Z" fill="#ff6b81"/><path d="M0 0 L15 -9 L15 9 Z" fill="#ff8fa3"/><circle r="5" fill="#e14b63"/></g>';
+    if(eq.hat) acc += '<path d="M24 30 Q50 2 76 30 Z" fill="#2ec4a6"/><rect x="17" y="28" width="66" height="8" rx="4" fill="#20a58c"/><circle cx="50" cy="9" r="6" fill="#ffd43b"/>';
+    if(eq.crown) acc += '<path d="M32 24 L36 8 L46 19 L50 5 L54 19 L64 8 L68 24 Z" fill="#ffd43b" stroke="#f0a202" stroke-width="2" stroke-linejoin="round"/>';
+    if(eq.glasses) acc += '<g fill="none" stroke="#9775fa" stroke-width="3.5"><circle cx="37" cy="52" r="11"/><circle cx="63" cy="52" r="11"/><path d="M48 52 h4"/></g>';
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 100 104">' +
+      '<circle cx="24" cy="24" r="14" fill="#ffb3c1"/><circle cx="76" cy="24" r="14" fill="#ffb3c1"/>' +
+      '<circle cx="24" cy="24" r="7" fill="#ffe3ea"/><circle cx="76" cy="24" r="7" fill="#ffe3ea"/>' +
+      '<ellipse cx="34" cy="99" rx="9" ry="5" fill="#ffb3c1"/><ellipse cx="66" cy="99" rx="9" ry="5" fill="#ffb3c1"/>' +
+      '<ellipse cx="50" cy="90" rx="25" ry="14" fill="#63d6be"/>' +
+      '<ellipse cx="50" cy="88" rx="13" ry="9" fill="#e6fff8"/>' +
+      '<ellipse cx="22" cy="84" rx="8" ry="6" fill="#ffd9a0" transform="rotate(-25 22 84)"/>' +
+      '<ellipse cx="78" cy="84" rx="8" ry="6" fill="#ffd9a0" transform="rotate(25 78 84)"/>' +
+      '<ellipse cx="50" cy="53" rx="38" ry="35" fill="#ffd9a0"/>' +
+      '<path d="M50 26 l2.6 5.4 5.9.8 -4.3 4.1 1.1 5.8 -5.3-2.9 -5.3 2.9 1.1-5.8 -4.3-4.1 5.9-.8 Z" fill="#ffb020"/>' +
+      '<circle cx="37" cy="52" r="4.6" fill="#33302e"/><circle cx="63" cy="52" r="4.6" fill="#33302e"/>' +
+      '<circle cx="38.6" cy="50.4" r="1.6" fill="#fff"/><circle cx="64.6" cy="50.4" r="1.6" fill="#fff"/>' +
+      '<ellipse cx="25" cy="63" rx="8.5" ry="5.5" fill="#ff9db0"/><ellipse cx="75" cy="63" rx="8.5" ry="5.5" fill="#ff9db0"/>' +
+      '<path d="M44 63 Q47 67 50 63 Q53 67 56 63" stroke="#33302e" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
+      acc + '</svg>';
+  }
+  function drawMascots(){
+    document.querySelectorAll("[data-mascot]").forEach(function(el){
+      el.innerHTML = mascotSvg(parseInt(el.dataset.mascot, 10));
+    });
+  }
+  function say(text){
+    document.querySelectorAll(".mascot-speech").forEach(function(el){ el.textContent = text; });
+  }
+  var PRAISE = ["やったね！その調子！","すごい！ららも うれしい！","かんぺき！よく考えたね","天才！つぎもいけるよ"];
+  var CHEER = ["おしい！つぎは きっとできるよ","だいじょうぶ、考え方は合ってたよ","まちがえても平気。覚えるチャンス！"];
+  function checkUnlocks(before){
+    ITEMS.forEach(function(item){
+      if(before < item.need && state.earnedStars >= item.need){
+        state.equipped[item.id] = true;
+        say("星が" + item.need + "個！「" + item.label + "」をゲットしたよ。似合う？");
+        addLog("きせかえ「" + item.label + "」をゲット");
+        drawMascots(); drawDressup();
+      }
+    });
+  }
+  function drawDressup(){
+    var wrap = $("dressupItems");
+    if(!wrap) return;
+    wrap.innerHTML = "";
+    ITEMS.forEach(function(item){
+      var unlocked = state.earnedStars >= item.need;
+      var b = document.createElement("button");
+      b.textContent = unlocked ? item.label : item.label + " ★" + item.need;
+      b.disabled = !unlocked;
+      if(state.equipped[item.id]) b.className = "on";
+      b.setAttribute("aria-pressed", !!state.equipped[item.id]);
+      b.addEventListener("click", function(){
+        state.equipped[item.id] = !state.equipped[item.id];
+        say(state.equipped[item.id] ? item.label + "、どう？似合ってる？" : item.label + "をはずしたよ");
+        drawMascots(); drawDressup();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  /* ---------- share result (manual only, no auto-send) ---------- */
+  function summaryText(){
+    var now = new Date();
+    var lines = ["【勉強スマートウォッチ 学習記録】",
+      now.getFullYear() + "年" + (now.getMonth()+1) + "月" + now.getDate() + "日 " +
+        now.getHours() + ":" + pad(now.getMinutes())];
+    Object.keys(state.quizByMode).forEach(function(k){
+      var q = state.quizByMode[k];
+      lines.push(q.label + "：" + q.ok + " / " + q.att + "問正解" +
+        (q.att ? "（正答率" + Math.round(q.ok/q.att*100) + "%）" : ""));
+    });
+    lines.push("勉強タイマー：" + state.studyMin + "分（" + state.timerSessions + "回）");
+    var subs = Object.keys(state.timerBySubject);
+    if(subs.length){
+      lines.push("教科別：" + subs.map(function(x){
+        return x + " " + state.timerBySubject[x].min + "分";
+      }).join("、"));
+    }
+    lines.push("あつめた星：" + state.stars + "個／歩数：" + state.steps + "歩");
+    return lines.join("\n");
+  }
+  function connectionLabel(){
+    if(!navigator.onLine) return { online:false, text:"オフライン：送信待ち " + state.pending + "件（このページを開いている間、端末内に保持します）" };
+    var c = navigator.connection;
+    if(c && c.type === "wifi") return { online:true, text:"Wi-Fi接続中：けっかを送れます（送信待ち " + state.pending + "件）" };
+    if(c && c.type === "cellular") return { online:true, text:"モバイル通信中：Wi-Fiのときに送るのがおすすめ（送信待ち " + state.pending + "件）" };
+    return { online:true, text:"オンライン：けっかを送れます（送信待ち " + state.pending + "件）" };
+  }
+  function updateShareUI(){
+    if(!$("connStatus")) return;
+    var info = connectionLabel();
+    var el = $("connStatus");
+    el.textContent = info.text;
+    el.className = "conn-status " + (info.online ? "online" : "offline");
+    var btn = $("shareBtn");
+    btn.classList.toggle("ready", info.online && state.pending > 0);
+    btn.textContent = state.pending > 0 ? "けっかをおくる（送信待ち " + state.pending + "件）" : "けっかをおくる";
+    $("summaryBox").value = summaryText();
+    var badge = $("pendingBadge");
+    badge.textContent = state.pending;
+    badge.classList.toggle("show", state.pending > 0);
+    $("shareNote").textContent = state.lastShared
+      ? "前回送った時間：" + state.lastShared + "。自動では送りません。"
+      : "自動では送りません。Wi-Fiにつながったときにボタンを押すと、要約を共有・コピーできます。";
+  }
+  function markShared(){
+    state.pending = 0;
+    var now = new Date();
+    state.lastShared = now.getHours() + ":" + pad(now.getMinutes());
+    addLog("学習記録の要約を送った");
+    updateShareUI();
+  }
+  $("shareBtn").addEventListener("click", function(){
+    var text = summaryText();
+    if(!navigator.onLine){
+      showOverlay("まだ送れません", "オフラインのため、送信待ち " + state.pending + "件をこのページ内に保持しています。Wi-Fiにつながったら、もう一度このボタンを押してね。", false);
+      return;
+    }
+    if(navigator.share){
+      navigator.share({ title:"勉強スマートウォッチ 学習記録", text:text }).then(function(){
+        markShared();
+        showOverlay("送れたよ！", "学習記録の要約を共有しました。", true);
+      }).catch(function(err){
+        if(err && err.name === "AbortError") return; /* cancelled: keep pending */
+        copySummary(text);
+      });
+    }else{
+      copySummary(text);
+    }
+  });
+  function copySummary(text){
+    function fallback(){
+      var box = $("summaryBox");
+      box.focus(); box.select();
+      showOverlay("コピーして送ってね", "下の要約を選択しました。長押し（または右クリック）でコピーして、おうちの人に送ってください。", false);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        markShared();
+        showOverlay("コピーできたよ！", "学習記録の要約をコピーしました。LINEやメールに貼り付けて送ってね。", true);
+      }).catch(fallback);
+    }else{
+      fallback();
+    }
+  }
+  window.addEventListener("online", updateShareUI);
+  window.addEventListener("offline", updateShareUI);
+  if(navigator.connection && navigator.connection.addEventListener){
+    navigator.connection.addEventListener("change", updateShareUI);
+  }
+
+  drawMascots();
+  drawDressup();
+  syncStats();
+  updateShareUI();
+  tickClock();
+})();
+</script>
+</body>
+</html>
