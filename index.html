@@ -4,7 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<link rel="icon" href="icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#ff8fab" />
 <title>勉強スマートウォッチ</title>
 <style>
   :root{
@@ -378,7 +380,7 @@
           <div class="timer-usage" id="dTimerUsage">まだ利用がありません</div>
           <div class="dash-h">最近の記録</div>
           <ul class="log" id="dLog"><li>まだ記録がありません</li></ul>
-          <p class="note">記録はこのページを開いている間のものです。閉じるとリセットされます。</p>
+          <p class="note">記録はこの端末に保存されます。ページを閉じても残ります。</p>
           <button class="ghost-btn" id="dReset">記録をリセットする</button>
         </section>
 
@@ -415,7 +417,7 @@
         <div><b id="mQuiz">0問</b><span>クイズ正解</span></div>
         <div><b id="mSteps">0</b><span>歩数</span></div>
       </div>
-      <p class="note" style="text-align:left">記録はこのページを開いている間だけ残ります。閉じるとリセットされます。</p>
+      <p class="note" style="text-align:left">記録はこの端末に保存されます。ページを閉じても残ります。</p>
     </div>
 
     <div class="card">
@@ -446,7 +448,7 @@
         <li><span class="dot" style="background:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span><span>1ファイルで完結<small>外部フォント・CDN・画像の読み込みはありません</small></span></li>
         <li><span class="dot" style="background:var(--sky)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span><span>読み込み後の通信なし<small>定期的な通信やポーリングはしません。学習結果も自動送信せず、「記録」の「けっかをおくる」ボタンを押したときだけ共有・コピーできます</small></span></li>
       </ul>
-      <p class="note" style="text-align:left">ページ自体を開き直すときだけ通信が発生します。ブラウザのキャッシュが効けば再読み込みも軽くなりますが、完全なオフライン起動はこの形式では保証できません。学習記録も、ページを閉じるとリセットされます。</p>
+      <p class="note" style="text-align:left">一度開けば、次からはオフラインでも起動できます。学習記録は端末に保存されます。</p>
     </div>
 
     <div class="card">
@@ -477,6 +479,11 @@
     quizByMode:{ math:{label:"さんすう",att:0,ok:0}, kanji:{label:"こくご（漢字）",att:0,ok:0},
                  clock:{label:"とけい",att:0,ok:0}, english:{label:"えいご",att:0,ok:0} },
     timerBySubject:{}, log:[] };
+  try{ var saved=JSON.parse(localStorage.getItem("studyWatchState")||"null"); if(saved){ for(var k in saved){ state[k]=saved[k]; } } }catch(e){}
+  function saveState(){ try{ localStorage.setItem("studyWatchState", JSON.stringify(state)); }catch(e){} }
+  setInterval(saveState, 2000);
+  window.addEventListener("pagehide", saveState);
+  document.addEventListener("visibilitychange", function(){ if(document.hidden) saveState(); });
   function addLog(text){
     var now = new Date();
     state.log.unshift({ time: now.getHours() + ":" + pad(now.getMinutes()), text: text });
@@ -1232,6 +1239,11 @@
   updateShareUI();
   tickClock();
 })();
+</script>
+<script>
+if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+var deferredPrompt=null;
+window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferredPrompt=e; var b=document.createElement("button"); b.textContent="アプリをインストール"; b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99;padding:12px 20px;border:none;border-radius:999px;background:#ff5d8f;color:#fff;font-size:16px;font-weight:bold;box-shadow:0 4px 14px rgba(0,0,0,.25)"; b.onclick=function(){ b.remove(); deferredPrompt.prompt(); }; document.body.appendChild(b); });
 </script>
 </body>
 </html>
