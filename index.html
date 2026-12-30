@@ -374,7 +374,7 @@
             <div class="dash-cell"><b id="dStars">0</b><span>あつめた星</span></div>
             <div class="dash-cell"><b id="dSteps">0</b><span>歩数</span></div>
           </div>
-          <div class="dash-h">教科ごとの正答率（小学3年生）</div>
+          <div class="dash-h">教科ごとの正答率</div>
           <div id="dSubjects"></div>
           <div class="dash-h">タイマーの利用（教科別）</div>
           <div class="timer-usage" id="dTimerUsage">まだ利用がありません</div>
@@ -407,7 +407,7 @@
   <!-- ======== SIDE ======== -->
   <div class="side">
     <h1>勉強スマートウォッチ</h1>
-    <p class="lead">腕時計型の勉強道具みたいに使える、ブラウザで開くWebアプリです。学習内容は小学3年生向けで、時計・勉強タイマー・クイズ・やることリスト・アラーム・歩数カウンターと、おうちの人が見られる学習記録ダッシュボード（下の「記録」）が入っています。Androidのホーム画面に追加すれば、アプリのように開けます。</p>
+    <p class="lead">腕時計型の勉強道具みたいに使える、ブラウザで開くWebアプリです。学習内容は少し難しめで、時計・勉強タイマー・クイズ・やることリスト・アラーム・歩数カウンターと、おうちの人が見られる学習記録ダッシュボード（下の「記録」）が入っています。Androidのホーム画面に追加すれば、アプリのように開けます。</p>
 
     <div class="card">
       <h2>きょうの記録</h2>
@@ -425,7 +425,7 @@
       <ul class="feat">
         <li><span class="dot" style="background:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span>アナログ＋デジタル時計<small>針の読み方も自然に身につきます</small></span></li>
         <li><span class="dot" style="background:var(--sun)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 3h4M12 7v5l3 3"/><circle cx="12" cy="13" r="8"/></svg></span><span>勉強タイマー<small>教科を選んで5〜25分。終わると音とバイブでお知らせ</small></span></li>
-        <li><span class="dot" style="background:var(--sky)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg></span><span>学習クイズ（小学3年生）<small>さんすう・漢字の読み・時計の読み方・英語。正解で星がもらえます</small></span></li>
+        <li><span class="dot" style="background:var(--sky)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg></span><span>学習クイズ<small>さんすう・漢字の読み・時計の読み方・英語。正解で星がもらえます</small></span></li>
         <li><span class="dot" style="background:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l2 2 4-4M4 13l2 2 4-4M13 6h7M13 13h7"/></svg></span><span>やることリスト<small>あさ・ほうかご・バレエの準備をチェック</small></span></li>
         <li><span class="dot" style="background:var(--grape)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 3L4 5M18 3l2 2"/><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/></svg></span><span>マスコット「らら」と着せ替え<small>星を集めるとリボンやぼうしが増えます。正答率などは「記録」で確認できます</small></span></li>
       </ul>
@@ -479,8 +479,8 @@
     quizByMode:{ math:{label:"さんすう",att:0,ok:0}, kanji:{label:"こくご（漢字）",att:0,ok:0},
                  clock:{label:"とけい",att:0,ok:0}, english:{label:"えいご",att:0,ok:0} },
     timerBySubject:{}, log:[], doneMap:{}, doneDate:"", alarms:[] };
-  try{ var saved=JSON.parse(localStorage.getItem("studyWatchState")||"null"); if(saved){ for(var k in saved){ state[k]=saved[k]; } } }catch(e){}
-  function saveState(){ try{ localStorage.setItem("studyWatchState", JSON.stringify(state)); }catch(e){} }
+  try{ var saved=JSON.parse(localStorage.getItem("studyWatchStateV2")||"null"); if(saved){ for(var k in saved){ state[k]=saved[k]; } } }catch(e){}
+  function saveState(){ try{ localStorage.setItem("studyWatchStateV2", JSON.stringify(state)); }catch(e){} }
   setInterval(saveState, 2000);
   window.addEventListener("pagehide", saveState);
   document.addEventListener("visibilitychange", function(){ if(document.hidden) saveState(); });
@@ -803,20 +803,51 @@
     }
     return shuffle(set);
   }
-  /* 小学3年生向け：英語は色・数・動物・あいさつ中心 */
+  /* 少し難しめの英語 */
   var WORDS = [
-    ["red","あか"],["blue","あお"],["yellow","きいろ"],["green","みどり"],["black","くろ"],["white","しろ"],
-    ["one","1"],["two","2"],["three","3"],["five","5"],["ten","10"],
-    ["dog","いぬ"],["cat","ねこ"],["bird","とり"],["fish","さかな"],["rabbit","うさぎ"],
-    ["apple","りんご"],["banana","バナナ"],["hello","こんにちは"],["thank you","ありがとう"]
+    ["elephant","ぞう"],["giraffe","キリン"],["penguin","ペンギン"],["monkey","さる"],["tiger","とら"],
+    ["library","としょかん"],["hospital","びょういん"],["station","えき"],["school","がっこう"],["park","こうえん"],
+    ["morning","あさ"],["night","よる"],["today","きょう"],["tomorrow","あした"],["yesterday","きのう"],
+    ["happy","うれしい"],["hungry","おなかがすいた"],["sleepy","ねむい"],["beautiful","うつくしい"],["delicious","おいしい"],
+    ["twenty","20"],["thirty","30"],["forty","40"],["fifty","50"],["hundred","100"],
+    ["Monday","げつようび"],["Tuesday","かようび"],["Wednesday","すいようび"],["Thursday","もくようび"],["Friday","きんようび"],
+    ["spring","はる"],["summer","なつ"],["autumn","あき"],["winter","ふゆ"],["weather","てんき"],
+    ["breakfast","あさごはん"],["lunch","ひるごはん"],["dinner","ゆうごはん"],["milk","ぎゅうにゅう"],["bread","パン"]
   ];
-  /* 小学3年生で習う漢字の読み */
+  /* 少し難しめの漢字の読み（4年生） */
   var KANJI = [
-    ["駅","えき"],["橋","はし"],["島","しま"],["庭","にわ"],["薬","くすり"],["鼻","はな"],
-    ["箱","はこ"],["畑","はたけ"],["湯","ゆ"],["豆","まめ"],["羊","ひつじ"],["葉","は"],
-    ["皮","かわ"],["坂","さか"],["岸","きし"],["湖","みずうみ"],["港","みなと"],["根","ね"],
-    ["皿","さら"],["歯","は"],["酒","さけ"],["暑い","あつい"],["寒い","さむい"],["軽い","かるい"],
-    ["重い","おもい"],["短い","みじかい"],["暗い","くらい"],["拾う","ひろう"],["泳ぐ","およぐ"],["起きる","おきる"]
+    ["愛","あい"],["案","あん"],["位","くらい"],["囲","かこむ"],["胃","い"],["印","しるし"],
+    ["栄","さかえる"],["塩","しお"],["岡","おか"],["億","おく"],["加","くわえる"],["課","か"],
+    ["芽","め"],["改","あらためる"],["械","かい"],["害","がい"],["街","まち"],["各","おのおの"],
+    ["覚","おぼえる"],["完","かん"],["官","かん"],["管","くだ"],["関","せき"],["観","かん"],
+    ["願","ねがう"],["希","き"],["季","き"],["紀","き"],["喜","よろこぶ"],["旗","はた"],
+    ["機","き"],["議","ぎ"],["求","もとめる"],["泣","なく"],["給","きゅう"],["挙","あげる"],
+    ["漁","りょう"],["共","とも"],["協","きょう"],["鏡","かがみ"],["競","きそう"],["極","きわめる"],
+    ["訓","くん"],["軍","ぐん"],["郡","ぐん"],["径","けい"],["型","かた"],["景","けい"],
+    ["芸","げい"],["欠","かける"],["結","むすぶ"],["建","たてる"],["健","すこやか"],["験","けん"],
+    ["固","かためる"],["功","こう"],["好","このむ"],["候","そうろう"],["航","こう"],["康","こう"],
+    ["告","つげる"],["差","さ"],["菜","な"],["最","もっとも"],["材","ざい"],["崎","さき"],
+    ["昨","さく"],["札","ふだ"],["刷","する"],["殺","ころす"],["察","さつ"],["参","まいる"],
+    ["産","うむ"],["散","ちる"],["残","のこる"],["司","つかさどる"],["試","こころみる"],["児","じ"],
+    ["治","なおす"],["辞","やめる"],["失","うしなう"],["借","かりる"],["種","たね"],["周","まわり"],
+    ["祝","いわう"],["順","じゅん"],["初","はじめ"],["松","まつ"],["笑","わらう"],["唱","となえる"],
+    ["焼","やく"],["照","てる"],["象","ぞう"],["賞","しょう"],["臣","しん"],["信","しんじる"],
+    ["成","なる"],["省","かえりみる"],["清","きよい"],["静","しずか"],["席","せき"],["積","つむ"],
+    ["折","おる"],["節","ふし"],["説","とく"],["浅","あさい"],["戦","たたかう"],["選","えらぶ"],
+    ["然","しかり"],["争","あらそう"],["倉","くら"],["巣","す"],["束","たば"],["側","がわ"],
+    ["続","つづく"],["卒","そつ"],["孫","まご"],["帯","おび"],["隊","たい"],["達","たつ"],
+    ["単","たん"],["置","おく"],["仲","なか"],["貯","たくわえる"],["兆","きざす"],["腸","ちょう"],
+    ["低","ひくい"],["停","とまる"],["的","まと"],["典","てん"],["伝","つたえる"],["徒","と"],
+    ["努","つとめる"],["灯","ひ"],["堂","どう"],["働","はたらく"],["特","とく"],["得","える"],
+    ["毒","どく"],["熱","あつい"],["念","ねん"],["敗","やぶれる"],["梅","うめ"],["博","はく"],
+    ["飯","めし"],["費","ついやす"],["飛","とぶ"],["必","かならず"],["票","ひょう"],["標","しるべ"],
+    ["不","ふ"],["夫","おっと"],["付","つける"],["府","ふ"],["副","ふく"],["粉","こな"],
+    ["兵","へい"],["別","わかれる"],["辺","あたり"],["変","かわる"],["便","たより"],["包","つつむ"],
+    ["法","ほう"],["望","のぞむ"],["牧","まき"],["末","すえ"],["満","みちる"],["未","いまだ"],
+    ["脈","みゃく"],["民","たみ"],["無","ない"],["約","やく"],["勇","いさむ"],["要","いる"],
+    ["養","やしなう"],["浴","あびる"],["利","きく"],["陸","りく"],["良","よい"],["料","りょう"],
+    ["量","はかる"],["輪","わ"],["類","たぐい"],["令","れい"],["冷","つめたい"],["例","たとえる"],
+    ["歴","れき"],["連","つらなる"],["老","おいる"],["労","ろう"],["録","ろく"]
   ];
   function clockSvg(h, m){
     var ha = (h%12)*30 + m*0.5, ma = m*6, ticksHtml = "";
@@ -838,31 +869,34 @@
     $("nextQ").hidden = true;
     var box = $("questionBox"), choices;
     if(quizMode === "math"){
-      /* 小学3年生：2けた×1けた、わり算、3けたのたし算・ひき算、単位 */
-      var kind = rand(6), a, b, ans, text, unit = "";
-      if(kind === 0){ a = 12+rand(78); b = 3+rand(7); ans = a*b; text = a + " × " + b; }
-      else if(kind === 1){ b = 3+rand(7); ans = 4+rand(16); a = b*ans; text = a + " ÷ " + b; }
-      else if(kind === 2){ a = 128+rand(700); b = 115+rand(600); ans = a+b; text = a + " + " + b; }
-      else if(kind === 3){ a = 350+rand(600); b = 120+rand(a-180); ans = a-b; text = a + " − " + b; }
-      else if(kind === 4){ a = 2+rand(8); ans = a*10; text = a + "cm = ? mm"; unit = "mm"; }
-      else { a = 1+rand(5); ans = a*1000; text = a + "kg = ? g"; unit = "g"; }
-      box.innerHTML = '<div class="q-sub">小学3年生のさんすう</div><div class="q-main">' + text + (unit ? '' : ' = ?') + '</div>';
+      /* 少し難しめ：2けた×2けた、3けた÷1けた、4けたのたし算・ひき算、小数、単位、□の計算 */
+      var kind = rand(8), a, b, ans, text, unit = "";
+      if(kind === 0){ a = 13+rand(77); b = 12+rand(78); ans = a*b; text = a + " × " + b; }
+      else if(kind === 1){ b = 3+rand(7); ans = 24+rand(76); a = b*ans; text = a + " ÷ " + b; }
+      else if(kind === 2){ a = 1234+rand(7000); b = 1115+rand(6000); ans = a+b; text = a + " + " + b; }
+      else if(kind === 3){ a = 3500+rand(6000); b = 1200+rand(a-1800); ans = a-b; text = a + " − " + b; }
+      else if(kind === 4){ a = (12+rand(88))/10; b = (11+rand(79))/10; ans = Math.round((a+b)*10)/10; text = a.toFixed(1) + " + " + b.toFixed(1); }
+      else if(kind === 5){ a = 2+rand(8); b = 3+rand(7); ans = a; text = "□ × " + b + " = " + (a*b) + "、□は？"; }
+      else if(kind === 6){ a = 15+rand(85); ans = a*10; text = a + "cm = ? mm"; unit = "mm"; }
+      else { a = 12+rand(88); ans = a*100; text = a + "m = ? cm"; unit = "cm"; }
+      box.innerHTML = '<div class="q-sub">さんすう・チャレンジ</div><div class="q-main">' + text + (unit ? '' : ' = ?') + '</div>';
       currentAnswer = String(ans) + unit;
       choices = makeChoices(currentAnswer, function(){
-        var v = ans + (rand(21)-10) * (ans >= 1000 ? 100 : 1);
-        return String(v > 0 && v !== ans ? v : ans + 7) + unit;
+        var step = ans >= 1000 ? 100 : (ans % 1 !== 0 ? 0.1 : 1);
+        var v = Math.round((ans + (rand(21)-10) * step) * 10) / 10;
+        return String(v > 0 && v !== ans ? v : Math.round((ans + 7*step)*10)/10) + unit;
       });
     }else if(quizMode === "kanji"){
       var kw = KANJI[rand(KANJI.length)];
-      box.innerHTML = '<div class="q-sub">小学3年生の漢字・読み方は？</div><div class="q-main">「' + kw[0] + '」</div>';
+      box.innerHTML = '<div class="q-sub">漢字・読み方は？</div><div class="q-main">「' + kw[0] + '」</div>';
       currentAnswer = kw[1];
       choices = makeChoices(currentAnswer, function(){ return KANJI[rand(KANJI.length)][1]; });
     }else if(quizMode === "clock"){
-      var h = 1+rand(12), m = rand(12)*5;
+      var h = 1+rand(12), m = rand(60);
       box.innerHTML = clockSvg(h,m) + '<div class="q-sub">なんじ なんぷん？</div>';
       currentAnswer = h + ":" + pad(m);
       choices = makeChoices(currentAnswer, function(){
-        return (1+rand(12)) + ":" + pad(rand(12)*5);
+        return (1+rand(12)) + ":" + pad(rand(60));
       });
     }else{
       var idx = rand(WORDS.length), w = WORDS[idx];
